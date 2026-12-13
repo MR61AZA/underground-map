@@ -3,9 +3,10 @@
 
 const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
 const OVERPASS = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
 ];
 
 function cacheGet(key) {
@@ -61,9 +62,9 @@ out geom;`;
 }
 
 export async function fetchPlaces(lat, lon, R) {
-  const key = `osm:${lat.toFixed(4)},${lon.toFixed(4)},${R}`;
+  const key = `osm2:${lat.toFixed(4)},${lon.toFixed(4)},${R}`;
   const hit = cacheGet(key);
-  if (hit) return hit;
+  if (hit && hit.pois && hit.pois.length) return hit;
   const body = 'data=' + encodeURIComponent(overpassQuery(lat, lon, R));
   let lastErr;
   for (const ep of OVERPASS) {
@@ -71,9 +72,12 @@ export async function fetchPlaces(lat, lon, R) {
       const res = await fetch(ep, { method: 'POST', body,
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      const json = await res.json();
-      const out = parse(json.elements || []);
-      cacheSet(key, out);
+      let json;
+      try { json = JSON.parse(await res.text()); } catch { throw new Error('not JSON'); }
+      if (json.error || !Array.isArray(json.elements)) throw new Error(json.error || 'no data');
+      if (json.remark && /error|timed out/i.test(json.remark)) throw new Error(json.remark);
+      const out = parse(json.elements);
+      if (out.pois.length) cacheSet(key, out);
       return out;
     } catch (e) { lastErr = e; }
   }
