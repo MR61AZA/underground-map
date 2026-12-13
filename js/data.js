@@ -65,8 +65,19 @@ export async function fetchPlaces(lat, lon, R) {
   const key = `osm2:${lat.toFixed(4)},${lon.toFixed(4)},${R}`;
   const hit = cacheGet(key);
   if (hit && hit.pois && hit.pois.length) return hit;
-  const body = 'data=' + encodeURIComponent(overpassQuery(lat, lon, R));
   let lastErr;
+  // 1. Our own Cloudflare function (cached, fetched server-side)
+  try {
+    const res = await fetch(`/api/places?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&r=${Math.round(R)}`);
+    const json = await res.json();
+    if (Array.isArray(json.elements) && json.elements.length) {
+      const out = parse(json.elements);
+      if (out.pois.length) { cacheSet(key, out); return out; }
+    }
+    lastErr = new Error(json.error || 'no data');
+  } catch (e) { lastErr = e; }
+  // 2. Fall back to public servers straight from the browser
+  const body = 'data=' + encodeURIComponent(overpassQuery(lat, lon, R));
   for (const ep of OVERPASS) {
     try {
       const res = await fetch(ep, { method: 'POST', body,
