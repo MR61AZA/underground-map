@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Underground Map of Your Town</title>
+<meta name="description" content="Turn any UK town, village or city into a classic schematic underground map. Free, print-ready, made from real OpenStreetMap landmarks.">
+<meta property="og:title" content="Underground Map of Your Town">
+<meta property="og:description" content="Type a UK town and get a print-ready, tube-style map of its landmarks and villages.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/HammersmithOne.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 60 40" width="44" height="30" aria-hidden="true"><circle cx="30" cy="20" r="15" fill="none" stroke="#E32017" stroke-width="7"/><rect x="4" y="15" width="52" height="10" fill="#003688"/></svg>
+    <span>Underground Map of Your Town</span>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="panel">
+    <form id="searchForm" class="search">
+      <label for="town">Your town, village or city</label>
+      <div class="row">
+        <input id="town" name="town" type="text" placeholder="e.g. High Wycombe" autocomplete="off" required>
+        <button type="submit" class="primary">Make my map</button>
+      </div>
+      <div class="row small">
+        <label>Area
+          <select id="radius">
+            <option value="auto">Auto</option>
+            <option value="1500">1.5 km</option>
+            <option value="2500">2.5 km</option>
+            <option value="4000">4 km</option>
+            <option value="6000">6 km</option>
+            <option value="9000">9 km</option>
+            <option value="14000">14 km</option>
+          </select>
+        </label>
+        <label>Stops <input id="maxStops" type="range" min="12" max="32" value="24"> <output id="maxOut">24</output></label>
+      </div>
+    </form>
+
+    <p id="status" class="status" role="status"></p>
+
+    <div id="editor" hidden>
+      <details open>
+        <summary>Title and style</summary>
+        <label class="field">Map title <input id="title" type="text"></label>
+        <div class="toggles">
+          <label><input type="checkbox" id="optCircle" checked> Circle line</label>
+          <label><input type="checkbox" id="optRivers" checked> Rivers</label>
+          <label><input type="checkbox" id="optZones" checked> Fare zones</label>
+          <label><input type="checkbox" id="optRoundel" checked> Roundel</label>
+        </div>
+      </details>
+      <details>
+        <summary>Lines</summary>
+        <div id="lineList"></div>
+      </details>
+      <details open>
+        <summary>Stops <span id="stopCount" class="muted"></span></summary>
+        <p class="hint">Tick to add or remove a stop. Click a name to rename it.</p>
+        <div id="stopList" class="stops"></div>
+      </details>
+      <div class="exports">
+        <button id="dlSvg" type="button">Download SVG</button>
+        <button id="dlPngA4" type="button">PNG A4 300dpi</button>
+        <button id="dlPngA3" type="button" title="Large file. May not work on some phones.">PNG A3 300dpi</button>
+        <button id="printBtn" type="button">Print</button>
+        <button id="shareBtn" type="button">Copy link</button>
+      </div>
+    </div>
+  </aside>
+
+  <section class="stage">
+    <div id="map" class="map">
+      <div class="empty">
+        <p>Type a UK place name and press <strong>Make my map</strong>.</p>
+        <p class="muted">Stations come from real landmarks, villages, parks and railway stations on OpenStreetMap.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.
+  A fan design tool, not affiliated with or endorsed by Transport for London.
+  Typeface: Hammersmith One (SIL Open Font License).
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

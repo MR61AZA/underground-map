@@ -1,0 +1,78 @@
+@font-face {
+  font-family: 'Hammersmith One';
+  src: url('fonts/HammersmithOne.woff2') format('woff2');
+  font-display: swap;
+}
+:root {
+  --navy: #003688; --red: #E32017; --ink: #1c2330; --muted: #6b7484; --line: #dde2ea; --bg: #f4f6f9;
+  font-family: 'Hammersmith One', 'Gill Sans', Calibri, system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); }
+a { color: var(--navy); }
+
+.top { background: var(--navy); color: #fff; padding: 10px 20px; }
+.brand { display: flex; align-items: center; gap: 12px; font-size: 20px; }
+.brand svg rect { fill: #fff; } .brand svg circle { stroke: var(--red); }
+
+.layout { display: grid; grid-template-columns: 340px 1fr; gap: 18px; padding: 18px; align-items: start; }
+.panel { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; position: sticky; top: 12px;
+  max-height: calc(100vh - 24px); overflow: auto; }
+.stage { min-width: 0; }
+.map { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; aspect-ratio: 1414 / 1000; display: flex; }
+.map svg { width: 100%; height: auto; display: block; }
+.empty { margin: auto; text-align: center; padding: 24px; font-size: 18px; }
+
+label { font-size: 14px; }
+.search > label { display: block; margin-bottom: 6px; font-size: 15px; }
+.row { display: flex; gap: 8px; align-items: center; }
+.row.small { margin-top: 10px; justify-content: space-between; font-size: 13px; }
+.row.small label { display: flex; align-items: center; gap: 6px; }
+input[type=text], select { font: inherit; font-size: 15px; padding: 9px 10px; border: 1px solid #c8cfda; border-radius: 8px; width: 100%; background: #fff; }
+.row.small select { width: auto; padding: 5px 6px; font-size: 13px; }
+input[type=range] { width: 90px; }
+button { font: inherit; font-size: 14px; padding: 9px 12px; border-radius: 8px; border: 1px solid #c8cfda; background: #fff; cursor: pointer; }
+button:hover { border-color: var(--navy); }
+button.primary { background: var(--navy); color: #fff; border-color: var(--navy); white-space: nowrap; }
+button:disabled { opacity: .5; cursor: wait; }
+
+.status { min-height: 1.2em; font-size: 14px; color: var(--muted); margin: 12px 0 4px; }
+.status.error { color: var(--red); }
+
+details { border-top: 1px solid var(--line); padding: 10px 0; }
+summary { cursor: pointer; font-size: 16px; color: var(--navy); }
+.field { display: block; margin: 10px 0 6px; }
+.field input { margin-top: 4px; }
+.toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.hint, .muted { color: var(--muted); font-size: 13px; }
+
+.lineRow { display: flex; gap: 6px; align-items: center; margin: 8px 0; }
+.lineRow .sw { width: 26px; height: 8px; border-radius: 2px; flex: none; }
+.lineRow input { padding: 6px 8px; font-size: 14px; }
+.lineRow select { width: 120px; padding: 6px; font-size: 13px; }
+
+.stops { display: flex; flex-direction: column; gap: 2px; max-height: 380px; overflow: auto; }
+.stop { display: grid; grid-template-columns: 20px 1fr auto; gap: 6px; align-items: center; padding: 3px 2px; }
+.stop input[type=text] { border: 1px solid transparent; padding: 4px 6px; font-size: 14px; }
+.stop input[type=text]:hover, .stop input[type=text]:focus { border-color: #c8cfda; }
+.stop .kind { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.stop.hub { background: #eef2fb; border-radius: 6px; }
+.stop.off input[type=text] { color: #9aa3b2; }
+
+.exports { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+
+.foot { text-align: center; font-size: 12px; color: var(--muted); padding: 8px 18px 24px; }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; padding: 10px; }
+  .panel { position: static; max-height: none; }
+  .stage { order: -1; }
+}
+
+@media print {
+  @page { size: A4 landscape; margin: 0; }
+  body { background: #fff; }
+  .top, .panel, .foot { display: none; }
+  .layout { display: block; padding: 0; }
+  .map { border: 0; border-radius: 0; width: 100vw; }
+}
