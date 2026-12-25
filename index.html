@@ -64,8 +64,10 @@
         <form id="customForm" class="custom">
           <input id="customName" type="text" placeholder="e.g. Our house" maxlength="60" required aria-label="Landmark name">
           <input id="customWhere" type="text" placeholder="e.g. HP13 7PX or 51.63,-0.74" maxlength="120" required aria-label="Postcode, address or coordinates">
-          <button type="button" id="pickBtn">Pick on map</button>
-          <button type="submit">Add stop</button>
+          <div class="custom-actions">
+            <button type="button" id="pickBtn">Pick on map</button>
+            <button type="submit" class="primary">Add stop</button>
+          </div>
         </form>
         <label class="check"><input type="checkbox" id="customCentre"> Make this the centre of the map</label>
         <p id="customStatus" class="status" role="status"></p>
