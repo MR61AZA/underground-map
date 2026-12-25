@@ -62,7 +62,8 @@ async function recentre(c) {
   state.custom = state.custom.filter(x => x.id !== c.id);
   const place = { ...state.place, lat: c.lat, lon: c.lon, name: state.place.name };
   await runPlace(place, state.query);
-  if (state.hub.id === 'hub') { state.names.set('hub', c.name); renderEditor(); redraw(); }
+  // The centre is the visitor's own point, so it takes their name rather than the place name
+  if (state.hub.cat === 'hub') { state.names.set(state.hub.id, c.name); renderEditor(); redraw(); }
 }
 
 const nameOf = c => state.names.get(c.id) ?? c.name;
