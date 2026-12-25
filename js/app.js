@@ -61,7 +61,10 @@ async function runPlace(place, query) {
 async function recentre(c) {
   state.custom = state.custom.filter(x => x.id !== c.id);
   const place = { ...state.place, lat: c.lat, lon: c.lon, name: state.place.name };
+  const msg = $('customStatus');
+  msg.textContent = `Re-centring the map on ${c.name}…`; msg.className = 'status';
   await runPlace(place, state.query);
+  msg.textContent = `Map re-centred on ${c.name}.`;
   // The centre is the visitor's own point, so it takes their name rather than the place name
   if (state.hub.cat === 'hub') { state.names.set(state.hub.id, c.name); renderEditor(); redraw(); }
 }
