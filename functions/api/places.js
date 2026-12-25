@@ -24,6 +24,7 @@ function query(lat, lon, R) {
   nwr["natural"="wood"]["name"];
   nwr["landuse"="forest"]["name"];
   nwr["shop"="mall"]["name"];
+  nwr["boundary"="administrative"]["admin_level"~"^(9|10)$"]["name"];
   nwr["amenity"="place_of_worship"]["name"]["wikidata"];
   nwr["amenity"="pub"]["name"]["wikidata"];
 );
@@ -43,7 +44,7 @@ export async function onRequestGet({ request, waitUntil }) {
   // UK only, keeps the cache and the free servers for what the site is for
   if (lat < 49.8 || lat > 61 || lon < -8.7 || lon > 2) return json({ error: 'UK places only' }, 400);
 
-  const key = new Request(`https://cache.local/places/${lat.toFixed(3)}/${lon.toFixed(3)}/${Math.round(R)}`);
+  const key = new Request(`https://cache.local/places-v3/${lat.toFixed(3)}/${lon.toFixed(3)}/${Math.round(R)}`);
   const cache = caches.default;
   const hit = await cache.match(key);
   if (hit) return hit;

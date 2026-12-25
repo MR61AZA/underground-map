@@ -76,6 +76,7 @@ function overpassQuery(lat, lon, R) {
   nwr["natural"="wood"]["name"]${a};
   nwr["landuse"="forest"]["name"]${a};
   nwr["shop"="mall"]["name"]${a};
+  nwr["boundary"="administrative"]["admin_level"~"^(9|10)$"]["name"]${a};
   nwr["amenity"="place_of_worship"]["name"]["wikidata"]${a};
   nwr["amenity"="pub"]["name"]["wikidata"]${a};
 );
@@ -85,7 +86,7 @@ out geom;`;
 }
 
 export async function fetchPlaces(lat, lon, R) {
-  const key = `osm2:${lat.toFixed(4)},${lon.toFixed(4)},${R}`;
+  const key = `osm3:${lat.toFixed(4)},${lon.toFixed(4)},${R}`;
   const hit = cacheGet(key);
   if (hit && hit.pois && hit.pois.length) return hit;
   let lastErr;
@@ -140,6 +141,7 @@ function classify(t) {
   if (le) return [cap(t.leisure), le, t.leisure === 'stadium' ? 'sport' : 'nature'];
   if (t.natural === 'wood' || t.landuse === 'forest') return ['Woods', 35, 'nature'];
   if (t.shop === 'mall') return ['Shopping centre', 45, 'shop'];
+  if (t.boundary === 'administrative' && (t.admin_level === '9' || t.admin_level === '10')) return ['Ward', 40, 'ward'];
   return null;
 }
 
@@ -173,7 +175,7 @@ export function distM(a, b) {
   return Math.hypot((a.lon - b.lon) * k * 111320, (a.lat - b.lat) * 110540);
 }
 
-const CAT_CAP = { nature: 6, worship: 3, pub: 2, education: 3, culture: 6, heritage: 6, civic: 4, sport: 2, shop: 2, bus: 1 };
+const CAT_CAP = { ward: 8, nature: 6, worship: 3, pub: 2, education: 3, culture: 6, heritage: 6, civic: 4, sport: 2, shop: 2, bus: 1 };
 
 // Returns { hub, candidates, selected:Set } where candidates are deduped and ranked.
 export function pickStations(place, pois, maxStops) {
