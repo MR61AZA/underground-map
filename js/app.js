@@ -4,7 +4,7 @@ import { buildMapSVG, DEFAULT_LINES, TFL_COLOURS, W, H } from './map.js';
 const $ = id => document.getElementById(id);
 const state = {
   place: null, hub: null, candidates: [], selected: new Set(), names: new Map(), rivers: [],
-  lines: structuredClone(DEFAULT_LINES), title: '', svg: '', custom: [],
+  lines: structuredClone(DEFAULT_LINES), title: '', svg: '', custom: [], roads: [],
 };
 let customSeq = 0;
 
@@ -24,16 +24,18 @@ async function generate(query) {
     const rSel = $('radius').value;
     if (rSel !== 'auto') place.radius = +rSel;
     setStatus(`Collecting landmarks within ${(place.radius / 1000).toFixed(1)} km of ${place.name}. This can take up to 30 seconds…`);
-    const { pois, rivers } = await fetchPlaces(place.lat, place.lon, place.radius);
+    const { pois, rivers, roads } = await fetchPlaces(place.lat, place.lon, place.radius);
     if (pois.length < 4) throw new Error(`Only found ${pois.length} landmarks near ${place.name}. Try a bigger area.`);
     const maxStops = +$('maxStops').value;
     const picked = pickStations(place, pois, maxStops);
     // Keep the visitor's own landmarks and make sure they are on the map
     const custom = state.custom.filter(c => distM(c, place) <= place.radius * 2);
-    const candidates = [...custom, ...picked.candidates];
-    const selected = new Set([...picked.selected, ...custom.map(c => c.id)]);
+    // Main roads that leave the area become exit stops, so the roads have a place on the map
+    const exits = roadExits(roads || [], place).slice(0, 4);
+    const candidates = [...custom, ...exits, ...picked.candidates];
+    const selected = new Set([...picked.selected, ...custom.map(c => c.id), ...exits.map(c => c.id)]);
     const hub = picked.hub;
-    Object.assign(state, { place, hub, candidates, selected, rivers, names: new Map(), title: place.name, custom });
+    Object.assign(state, { place, hub, candidates, selected, rivers, roads: roads || [], names: new Map(), title: place.name, custom });
     $('title').value = place.name;
     $('editor').hidden = false;
     renderEditor();
@@ -51,6 +53,26 @@ async function generate(query) {
 }
 
 const nameOf = c => state.names.get(c.id) ?? c.name;
+
+// A main road that starts inside the area and leaves it: stop where it exits
+function roadExits(roads, place) {
+  const out = [], seen = new Set();
+  for (const rd of roads) {
+    const key = rd.name.toLowerCase();
+    if (seen.has(key)) continue;
+    for (let i = 1; i < rd.pts.length; i++) {
+      const a = { lat: rd.pts[i - 1][0], lon: rd.pts[i - 1][1] };
+      const b = { lat: rd.pts[i][0], lon: rd.pts[i][1] };
+      if (distM(a, place) <= place.radius && distM(b, place) > place.radius) {
+        seen.add(key);
+        out.push({ id: 'road-' + key.replace(/[^a-z0-9]+/g, '-'), name: rd.name, lat: a.lat, lon: a.lon,
+          kind: 'Main road', score: 60, cat: 'road' });
+        break;
+      }
+    }
+  }
+  return out;
+}
 
 // Visitor's own landmark: geocoded, then added as a selected stop
 $('customForm').addEventListener('submit', async e => {
@@ -133,6 +155,7 @@ function redraw() {
     hub: { ...state.hub, name: nameOf(state.hub) },
     stops: [{ ...state.hub, name: nameOf(state.hub) }, ...stops],
     rivers: state.rivers,
+    roads: state.roads,
     lines: state.lines,
     opts: { circle: $('optCircle').checked, rivers: $('optRivers').checked, zones: $('optZones').checked, roundel: $('optRoundel').checked },
   };

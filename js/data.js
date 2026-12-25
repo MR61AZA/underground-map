@@ -82,11 +82,12 @@ function overpassQuery(lat, lon, R) {
 );
 out center tags;
 way["waterway"~"^(river|canal)$"]${a};
+way["highway"~"^(trunk|primary)$"]["name"]${a};
 out geom;`;
 }
 
 export async function fetchPlaces(lat, lon, R) {
-  const key = `osm3:${lat.toFixed(4)},${lon.toFixed(4)},${R}`;
+  const key = `osm4:${lat.toFixed(4)},${lon.toFixed(4)},${R}`;
   const hit = cacheGet(key);
   if (hit && hit.pois && hit.pois.length) return hit;
   let lastErr;
@@ -148,8 +149,13 @@ function classify(t) {
 function parse(elements) {
   const pois = [];
   const rivers = [];
+  const roads = [];
   for (const el of elements) {
     const t = el.tags || {};
+    if (t.highway && t.name && el.geometry) {
+      roads.push({ name: t.name, pts: el.geometry.map(g => [g.lat, g.lon]) });
+      continue;
+    }
     if (t.waterway && el.geometry) {
       rivers.push({ name: t.name || '', kind: t.waterway, pts: el.geometry.map(g => [g.lat, g.lon]) });
       continue;
@@ -161,7 +167,7 @@ function parse(elements) {
     let score = c[1] + (t.wikidata ? 20 : 0) + (t.wikipedia ? 5 : 0);
     pois.push({ id: el.type[0] + el.id, name: cleanName(t.name), lat, lon, kind: c[0], score, cat: c[2] });
   }
-  return { pois, rivers };
+  return { pois, rivers, roads };
 }
 
 function cleanName(n) {

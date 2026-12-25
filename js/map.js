@@ -128,7 +128,7 @@ function roundel(cx, cy, label) {
  *           lines:{key:{name,colour}}, opts:{zones,rivers,circle,roundel} }
  */
 export function buildMapSVG(model) {
-  const { hub, stops, rivers = [], lines: lineCfg, opts, title } = model;
+  const { hub, stops, rivers = [], roads = [], lines: lineCfg, opts, title } = model;
   const lat0 = hub.lat, lon0 = hub.lon, kx = Math.cos(lat0 * Math.PI / 180);
   const proj = (lat, lon) => [(lon - lon0) * kx * 111320, (lat - lat0) * 110540];
   const EXP = 0.62;
@@ -460,6 +460,16 @@ export function buildMapSVG(model) {
     }
   }
 
+  // ---- Main roads: muted dashed grey, as the project rules suggest for bypasses ----
+  let roadsSvg = '';
+  for (const rd of roads) {
+    let pts = rd.pts.map(([la, lo]) => { const [x, y] = proj(la, lo); return toS(...distort(x, y)); });
+    pts = pts.filter(q => q[0] > -400 && q[0] < W + 400 && q[1] > -400 && q[1] < H + 400);
+    if (pts.length < 2) continue;
+    pts = simplify(pts, 2.5);
+    roadsSvg += `<path d="M${pts.map(q => q.map(r1).join(' ')).join(' L')}" fill="none" stroke="#9a9a9a" stroke-width="7" stroke-dasharray="16 9" stroke-linejoin="round" stroke-linecap="butt"/>`;
+  }
+
   // ---- Markers ----
   let markerSvg = '';
   for (const p of all) {
@@ -500,6 +510,7 @@ export function buildMapSVG(model) {
 <rect width="${W}" height="${H}" fill="#fff"/>
 <g id="zones">${zonesSvg}</g>
 <g id="rivers">${riversSvg}${riverLabels}</g>
+<g id="roads">${roadsSvg}</g>
 <g id="lines">${lineSvg}${tickOut.join('')}</g>
 <g id="stations">${markerSvg}</g>
 <g id="labels">${labelOut.join('')}</g>
