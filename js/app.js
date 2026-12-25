@@ -20,6 +20,7 @@ async function generate(query) {
   try {
     setStatus(`Finding ${query}…`);
     const place = await geocode(query);
+    setStatus(`Using ${place.display || place.name}`);
     const rSel = $('radius').value;
     if (rSel !== 'auto') place.radius = +rSel;
     setStatus(`Collecting landmarks within ${(place.radius / 1000).toFixed(1)} km of ${place.name}. This can take up to 30 seconds…`);

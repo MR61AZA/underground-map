@@ -26,12 +26,14 @@ export async function geocode(query) {
   const key = 'geo:' + query.trim().toLowerCase();
   const hit = cacheGet(key);
   if (hit) return hit;
-  const url = `${NOMINATIM}?format=jsonv2&limit=1&countrycodes=gb&q=${encodeURIComponent(query)}`;
+  const url = `${NOMINATIM}?format=jsonv2&limit=5&countrycodes=gb&q=${encodeURIComponent(query)}`;
   const res = await fetch(url, { headers: { 'Accept-Language': 'en-GB' } });
   if (!res.ok) throw new Error('The place search service is busy. Try again in a minute.');
   const json = await res.json();
   if (!json.length) throw new Error(`Couldn't find "${query}" in the UK. Try adding the county, e.g. "Marlow, Buckinghamshire".`);
-  const r = json[0];
+  // Prefer real settlements over shops, streets or other matches with the same name
+  const SETTLEMENTS = ['city', 'town', 'village', 'hamlet', 'suburb', 'neighbourhood', 'municipality', 'county', 'state_district'];
+  const r = json.find(x => SETTLEMENTS.includes(x.addresstype || x.type)) || json[0];
   const type = r.addresstype || r.type || '';
   const radius = { city: 7000, town: 4000, village: 2200, hamlet: 1800, suburb: 2500, neighbourhood: 1800,
     county: 15000, state_district: 15000, municipality: 6000 }[type] || 4000;
