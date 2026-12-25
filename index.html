@@ -10,6 +10,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/HammersmithOne.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 </head>
 <body>
 <header class="top">
@@ -63,8 +64,10 @@
         <form id="customForm" class="custom">
           <input id="customName" type="text" placeholder="e.g. Our house" maxlength="60" required aria-label="Landmark name">
           <input id="customWhere" type="text" placeholder="e.g. HP13 7PX or 51.63,-0.74" maxlength="120" required aria-label="Postcode, address or coordinates">
+          <button type="button" id="pickBtn">Pick on map</button>
           <button type="submit">Add stop</button>
         </form>
+        <label class="check"><input type="checkbox" id="customCentre"> Make this the centre of the map</label>
         <p id="customStatus" class="status" role="status"></p>
       </details>
       <details>
@@ -76,6 +79,7 @@
         <p class="hint">Tick to add or remove a stop. Click a name to rename it.</p>
         <div id="stopList" class="stops"></div>
       </details>
+      <p class="hint privacy">Names and places you added are printed in any download. Check them before you share a file publicly.</p>
       <div class="exports">
         <button id="dlSvg" type="button">Download SVG</button>
         <button id="dlPngA4" type="button">PNG A4 300dpi</button>
@@ -102,6 +106,17 @@
   Typeface: Hammersmith One (SIL Open Font License).
 </footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<div id="pickModal" class="picker" hidden>
+  <div class="picker-box">
+    <p><strong>Click where your landmark is.</strong> The pin shows the spot. Zoom in for accuracy.</p>
+    <div id="pickMap"></div>
+    <p class="exports">
+      <button id="pickConfirm" type="button" class="primary" disabled>Use this spot</button>
+      <button id="pickCancel" type="button">Cancel</button>
+    </p>
+  </div>
+</div>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

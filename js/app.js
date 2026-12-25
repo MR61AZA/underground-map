@@ -21,35 +21,48 @@ async function generate(query) {
     setStatus(`Finding ${query}…`);
     const place = await geocode(query);
     setStatus(`Using ${place.display || place.name}`);
-    const rSel = $('radius').value;
-    if (rSel !== 'auto') place.radius = +rSel;
-    setStatus(`Collecting landmarks within ${(place.radius / 1000).toFixed(1)} km of ${place.name}. This can take up to 30 seconds…`);
-    const { pois, rivers, roads } = await fetchPlaces(place.lat, place.lon, place.radius);
-    if (pois.length < 4) throw new Error(`Only found ${pois.length} landmarks near ${place.name}. Try a bigger area.`);
-    const maxStops = +$('maxStops').value;
-    const picked = pickStations(place, pois, maxStops);
-    // Keep the visitor's own landmarks and make sure they are on the map
-    const custom = state.custom.filter(c => distM(c, place) <= place.radius * 2);
-    // Main roads that leave the area become exit stops, so the roads have a place on the map
-    const exits = roadExits(roads || [], place).slice(0, 4);
-    const candidates = [...custom, ...exits, ...picked.candidates];
-    const selected = new Set([...picked.selected, ...custom.map(c => c.id), ...exits.map(c => c.id)]);
-    const hub = picked.hub;
-    Object.assign(state, { place, hub, candidates, selected, rivers, roads: roads || [], names: new Map(), title: place.name, custom });
-    $('title').value = place.name;
-    $('editor').hidden = false;
-    renderEditor();
-    redraw();
-    setStatus(`${selected.size + 1} stops from ${pois.length} landmarks. Tweak the list below, then download.`);
-    const url = new URL(location.href);
-    url.searchParams.set('town', query);
-    if (rSel !== 'auto') url.searchParams.set('r', rSel); else url.searchParams.delete('r');
-    url.searchParams.set('n', maxStops);
-    history.replaceState(null, '', url);
+    await runPlace(place, query);
   } catch (err) {
     console.error(err);
     setStatus(err.message || String(err), true);
   } finally { btn.disabled = false; }
+}
+
+// Build the map for a place (a town, or a point the visitor has chosen as the centre)
+async function runPlace(place, query) {
+  const rSel = $('radius').value;
+  if (rSel !== 'auto') place.radius = +rSel;
+  setStatus(`Collecting landmarks within ${(place.radius / 1000).toFixed(1)} km of ${place.name}. This can take up to 30 seconds…`);
+  const { pois, rivers, roads } = await fetchPlaces(place.lat, place.lon, place.radius);
+  if (pois.length < 4) throw new Error(`Only found ${pois.length} landmarks near ${place.name}. Try a bigger area.`);
+  const maxStops = +$('maxStops').value;
+  const picked = pickStations(place, pois, maxStops);
+  // Keep the visitor's own landmarks and make sure they are on the map
+  const custom = state.custom.filter(c => distM(c, place) <= place.radius * 2);
+  // Main roads that leave the area become exit stops, so the roads have a place on the map
+  const exits = roadExits(roads || [], place).slice(0, 4);
+  const candidates = [...custom, ...exits, ...picked.candidates];
+  const selected = new Set([...picked.selected, ...custom.map(c => c.id), ...exits.map(c => c.id)]);
+  const hub = picked.hub;
+  Object.assign(state, { place, hub, candidates, selected, rivers, roads: roads || [], names: new Map(), title: place.name, custom, query });
+  $('title').value = place.name;
+  $('editor').hidden = false;
+  renderEditor();
+  redraw();
+  setStatus(`${selected.size + 1} stops from ${pois.length} landmarks. Tweak the list below, then download.`);
+  const url = new URL(location.href);
+  if (query) url.searchParams.set('town', query);
+  if (rSel !== 'auto') url.searchParams.set('r', rSel); else url.searchParams.delete('r');
+  url.searchParams.set('n', maxStops);
+  history.replaceState(null, '', url);
+}
+
+// Re-centre the whole map on one of the visitor's landmarks (e.g. their home)
+async function recentre(c) {
+  state.custom = state.custom.filter(x => x.id !== c.id);
+  const place = { ...state.place, lat: c.lat, lon: c.lon, name: state.place.name };
+  await runPlace(place, state.query);
+  if (state.hub.id === 'hub') { state.names.set('hub', c.name); renderEditor(); redraw(); }
 }
 
 const nameOf = c => state.names.get(c.id) ?? c.name;
@@ -74,6 +87,31 @@ function roadExits(roads, place) {
   return out;
 }
 
+// Pick a point on a real map (Leaflet + OpenStreetMap tiles)
+let pickMap = null, pickMarker = null, pickLatLng = null;
+function openPicker() {
+  $('pickModal').hidden = false;
+  if (!pickMap) {
+    pickMap = window.L.map('pickMap');
+    window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(pickMap);
+    pickMap.on('click', e => {
+      pickLatLng = e.latlng;
+      if (pickMarker) pickMarker.setLatLng(e.latlng); else pickMarker = window.L.marker(e.latlng).addTo(pickMap);
+      $('pickConfirm').disabled = false;
+    });
+  }
+  const here = state.place ? [state.place.lat, state.place.lon] : [54.5, -2.5];
+  pickMap.setView(here, state.place ? 15 : 6);
+  setTimeout(() => pickMap.invalidateSize(), 50);
+}
+$('pickBtn').addEventListener('click', openPicker);
+$('pickCancel').addEventListener('click', () => { $('pickModal').hidden = true; });
+$('pickConfirm').addEventListener('click', () => {
+  if (!pickLatLng) return;
+  $('customWhere').value = `${pickLatLng.lat.toFixed(5)},${pickLatLng.lng.toFixed(5)}`;
+  $('pickModal').hidden = true;
+});
+
 // Visitor's own landmark: geocoded, then added as a selected stop
 $('customForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -95,6 +133,7 @@ $('customForm').addEventListener('submit', async e => {
     redraw();
     $('customName').value = ''; $('customWhere').value = '';
     show(far ? `Added "${name}". It is outside the chosen area, so it may sit at the edge.` : `Added "${name}" as a stop.`);
+    if ($('customCentre').checked) await recentre(c);
   } catch (err) {
     show(err.message || String(err), true);
   }

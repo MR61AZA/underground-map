@@ -76,3 +76,11 @@ summary { cursor: pointer; font-size: 16px; color: var(--navy); }
   .layout { display: block; padding: 0; }
   .map { border: 0; border-radius: 0; width: 100vw; }
 }
+
+/* Map picker for own landmarks */
+[hidden] { display: none !important; }
+.picker { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 12px; }
+.picker-box { background: #fff; padding: 16px; border-radius: 8px; width: min(760px, 96vw); }
+#pickMap { height: min(60vh, 460px); width: 100%; border-radius: 6px; }
+.check { display: flex; gap: 6px; align-items: center; font-size: 14px; margin-top: 6px; }
+.privacy { font-size: 13px; }
