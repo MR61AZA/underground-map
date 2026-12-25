@@ -33,6 +33,7 @@
             <option value="auto">Auto</option>
             <option value="1500">1.5 km</option>
             <option value="2500">2.5 km</option>
+            <option value="3000">3 km</option>
             <option value="4000">4 km</option>
             <option value="6000">6 km</option>
             <option value="9000">9 km</option>
@@ -55,6 +56,16 @@
           <label><input type="checkbox" id="optZones" checked> Fare zones</label>
           <label><input type="checkbox" id="optRoundel" checked> Roundel</label>
         </div>
+      </details>
+      <details id="customBox">
+        <summary>Add your own landmark</summary>
+        <p class="hint">Enter a name and a place (postcode, street address or latitude,longitude). It is added as a stop straight away.</p>
+        <form id="customForm" class="custom">
+          <input id="customName" type="text" placeholder="e.g. Our house" maxlength="60" required aria-label="Landmark name">
+          <input id="customWhere" type="text" placeholder="e.g. HP13 7PX or 51.63,-0.74" maxlength="120" required aria-label="Postcode, address or coordinates">
+          <button type="submit">Add stop</button>
+        </form>
+        <p id="customStatus" class="status" role="status"></p>
       </details>
       <details>
         <summary>Lines</summary>

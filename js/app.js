@@ -1,11 +1,12 @@
-import { geocode, fetchPlaces, pickStations } from './data.js';
+import { geocode, fetchPlaces, pickStations, locate, distM } from './data.js';
 import { buildMapSVG, DEFAULT_LINES, TFL_COLOURS, W, H } from './map.js';
 
 const $ = id => document.getElementById(id);
 const state = {
   place: null, hub: null, candidates: [], selected: new Set(), names: new Map(), rivers: [],
-  lines: structuredClone(DEFAULT_LINES), title: '', svg: '',
+  lines: structuredClone(DEFAULT_LINES), title: '', svg: '', custom: [],
 };
+let customSeq = 0;
 
 const setStatus = (msg, err = false) => { $('status').textContent = msg; $('status').className = 'status' + (err ? ' error' : ''); };
 $('maxStops').addEventListener('input', e => { $('maxOut').textContent = e.target.value; });
@@ -25,8 +26,13 @@ async function generate(query) {
     const { pois, rivers } = await fetchPlaces(place.lat, place.lon, place.radius);
     if (pois.length < 4) throw new Error(`Only found ${pois.length} landmarks near ${place.name}. Try a bigger area.`);
     const maxStops = +$('maxStops').value;
-    const { hub, candidates, selected } = pickStations(place, pois, maxStops);
-    Object.assign(state, { place, hub, candidates, selected, rivers, names: new Map(), title: place.name });
+    const picked = pickStations(place, pois, maxStops);
+    // Keep the visitor's own landmarks and make sure they are on the map
+    const custom = state.custom.filter(c => distM(c, place) <= place.radius * 2);
+    const candidates = [...custom, ...picked.candidates];
+    const selected = new Set([...picked.selected, ...custom.map(c => c.id)]);
+    const hub = picked.hub;
+    Object.assign(state, { place, hub, candidates, selected, rivers, names: new Map(), title: place.name, custom });
     $('title').value = place.name;
     $('editor').hidden = false;
     renderEditor();
@@ -44,6 +50,32 @@ async function generate(query) {
 }
 
 const nameOf = c => state.names.get(c.id) ?? c.name;
+
+// Visitor's own landmark: geocoded, then added as a selected stop
+$('customForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('customName').value.trim();
+  const where = $('customWhere').value.trim();
+  const msg = $('customStatus');
+  const show = (t, err = false) => { msg.textContent = t; msg.className = 'status' + (err ? ' error' : ''); };
+  if (!state.place) { show('Make a map first, then add your own landmarks.', true); return; }
+  if (!name || !where) return;
+  show('Finding that place…');
+  try {
+    const loc = await locate(where);
+    const far = distM(loc, state.place) > state.place.radius * 1.2;
+    const c = { id: 'u' + (++customSeq), name, lat: loc.lat, lon: loc.lon, kind: 'Your landmark', score: 200, cat: 'custom' };
+    state.custom.push(c);
+    state.candidates.unshift(c);
+    state.selected.add(c.id);
+    renderEditor();
+    redraw();
+    $('customName').value = ''; $('customWhere').value = '';
+    show(far ? `Added "${name}". It is outside the chosen area, so it may sit at the edge.` : `Added "${name}" as a stop.`);
+  } catch (err) {
+    show(err.message || String(err), true);
+  }
+});
 
 function renderEditor() {
   // Lines

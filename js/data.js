@@ -40,6 +40,27 @@ export async function geocode(query) {
   return out;
 }
 
+// Locate a user-supplied landmark: "lat,lon" or a postcode / address in the UK.
+export async function locate(text) {
+  const m = text.trim().match(/^(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,2}(?:\.\d+)?)$/);
+  if (m) {
+    const lat = +m[1], lon = +m[2];
+    if (lat < 49 || lat > 61 || lon < -9 || lon > 2) throw new Error('Those coordinates are not in the UK.');
+    return { lat, lon, label: `${lat.toFixed(4)}, ${lon.toFixed(4)}` };
+  }
+  const key = 'loc:' + text.trim().toLowerCase();
+  const hit = cacheGet(key);
+  if (hit) return hit;
+  const url = `${NOMINATIM}?format=jsonv2&limit=1&countrycodes=gb&q=${encodeURIComponent(text)}`;
+  const res = await fetch(url, { headers: { 'Accept-Language': 'en-GB' } });
+  if (!res.ok) throw new Error('The place search service is busy. Try again in a minute.');
+  const json = await res.json();
+  if (!json.length) throw new Error(`Couldn't find "${text}". Try a full postcode, or latitude,longitude.`);
+  const out = { lat: +json[0].lat, lon: +json[0].lon, label: json[0].display_name };
+  cacheSet(key, out);
+  return out;
+}
+
 function overpassQuery(lat, lon, R) {
   const a = `(around:${R},${lat},${lon})`;
   return `[out:json][timeout:90];
